@@ -585,17 +585,22 @@
     var CORES_CONHECIDAS = [
       'preto', 'branco', 'azul', 'roxo', 'vermelho', 'verde', 'amarelo', 'laranja', 'cinza',
       'dourado', 'prata', 'grafite', 'rosa', 'bege', 'titanio', 'titanium', 'meia-noite', 'estelar',
-      'silver', 'natural', 'gold', 'gray', 'starlight', 'citrus', 'deserto', 'desert', 'jet black',
+      'silver', 'natural', 'gold', 'gray', 'starlight', 'citrus', 'deserto', 'desert', 'jet black', 'midnight',
     ];
     var RUIDO_SUBSTRINGS = [
       'pix', 'dinheiro', 'cartao', 'segunda a sexta', 'sabado', 'domingo', 'fechado', 'sedex',
       'whatsapp.com', 'http', 'shopping', 'andar', 'loja ln', 'atualizado:', 'garantia da loja',
       'responsabiliz', 'reembolso', 'devoluc', 'avisos', 'politica da loja', 'retirada', 'motoboy',
       'extravio', 'furto', 'apreens', 'frete', 'seguro sedex', 'comunidade', 'entre em todas',
-      'lotaram', 'promocao', 'atualizacao de prec', 'baixamos', 'novidades na area',
+      'lotaram', 'atualizacao de prec', 'baixamos', 'novidades na area',
       'acesse nossas', 'nada trocad', 'com detalhes', 'mensagem camera', 'peca desconhecida',
-      'garantia apple', 'granita apple', 'gratina apple', 'bateria', 'confira o produto',
+      'confira o produto',
     ];
+    // "promocao"/"garantia apple"/"bateria" saíram da lista acima: batiam
+    // como substring dentro da PRÓPRIA linha de modelo ou preço (ex: "1 ano
+    // de garantia Apple" faz parte da descrição, "R$6100 (PROMOÇÃO)" é a
+    // linha de preço de verdade) — derrubavam a linha inteira por engano
+    // (caso real: lista de 40 produtos, várias linhas perdidas por isso).
 
     function normalizarTexto(s) {
       return (s || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -629,8 +634,14 @@
       '⚫': 'Preto', '🖤': 'Preto', '⚫️': 'Preto',
       '🔵': 'Azul', '💙': 'Azul',
       '🟣': 'Roxo', '💜': 'Roxo',
-      '🔴': 'Vermelho', '❤️': 'Vermelho', '❤': 'Vermelho', '🍎': 'Vermelho',
-      '🟢': 'Verde', '💚': 'Verde', '🍏': 'Verde',
+      '🔴': 'Vermelho', '❤️': 'Vermelho', '❤': 'Vermelho',
+      '🟢': 'Verde', '💚': 'Verde',
+      // 🍎/🍏 NAO entram aqui: na prática, fornecedor usa isso como marcador
+      // decorativo de "produto Apple" no início de quase toda linha de
+      // modelo (ex: "🍎13 pro max 128..."), não como seleção de cor — se
+      // contarem como cor, a linha do modelo inteira vira "linha de cor" e
+      // some da lista (bug real, visto numa lista de 40 produtos onde isso
+      // quebrou a maioria dos blocos).
       '🟡': 'Amarelo', '💛': 'Amarelo',
       '🟠': 'Laranja', '🧡': 'Laranja',
       '🩶': 'Cinza', '🔘': 'Cinza',
@@ -653,6 +664,22 @@
       if (porEmoji.length) return porEmoji;
       var corTexto = extrairCor(linha);
       return corTexto ? [corTexto] : [];
+    }
+
+    // Uma linha só é "linha de cor" de verdade se, tirando a cor (e preço/
+    // emoji), sobrar pouco texto. Sem isso, uma linha de MODELO que só
+    // MENCIONA uma cor de passagem (ex: "...caixa branco 1 ano de garantia
+    // Apple") virava "linha de cor" por engano e a lista inteira perdia o
+    // nome do produto (caso real).
+    function ehLinhaDeCorPura(linha) {
+      var cores = extrairCores(linha);
+      if (!cores.length) return false;
+      var semPreco = linha.replace(/(?:R\$|💵)\s?[\d.,]+/g, '');
+      var semEmoji = semPreco.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu, '');
+      var normSemCor = normalizarTexto(semEmoji);
+      cores.forEach(function(c) { normSemCor = normSemCor.split(normalizarTexto(c)).join(''); });
+      var textoRestante = normSemCor.replace(/[^\p{L}\p{N}]/gu, '');
+      return textoRestante.length < 6;
     }
 
     // Formato "Modelo – Cor1 | Cor2 | Cor3" numa linha só (comum em listas
@@ -690,6 +717,10 @@
           if (linhaNorm.indexOf(g.kws[j]) !== -1) return g.cat;
         }
       }
+      // 🍎/🍏 sem nenhuma palavra-chave de categoria por perto = convenção
+      // comum do fornecedor pra dizer "isso é iPhone" sem repetir o nome em
+      // toda linha (ex: "🍎15 pro 128 eSIM lacrado importado...")
+      if (linhaNorm.indexOf('🍎') !== -1 || linhaNorm.indexOf('🍏') !== -1) return 'iphone';
       return null;
     }
 
@@ -798,7 +829,7 @@
 
       var modeloIdx = -1;
       for (var i = 0; i < linhasUteis.length; i++) {
-        if (!extrairCores(linhasUteis[i]).length && !ehLinhaDePrecoPuro(linhasUteis[i])) { modeloIdx = i; break; }
+        if (!ehLinhaDeCorPura(linhasUteis[i]) && !ehLinhaDePrecoPuro(linhasUteis[i])) { modeloIdx = i; break; }
       }
       if (modeloIdx === -1) { naoReconhecido.push(blocoOriginal); return; }
 
@@ -836,8 +867,15 @@
         if (v.preco === null && precoPadrao !== null) { v.preco = precoPadrao; v.herdado = true; }
       });
 
+      var blocoJaMarcadoNaoReconhecido = false;
       function montarOferta(cor, preco, precoHerdado) {
-        if (preco === null) { naoReconhecido.push(blocoOriginal); return; }
+        if (preco === null) {
+          // so marca uma vez por bloco — sem isso, um bloco com varias
+          // variantes de cor sem preco (ex: linha de preco perdida por
+          // engano) duplicava a mesma entrada em "nao reconhecido"
+          if (!blocoJaMarcadoNaoReconhecido) { naoReconhecido.push(blocoOriginal); blocoJaMarcadoNaoReconhecido = true; }
+          return;
+        }
         var confianca = 'alta';
         if (!estado.categoria) confianca = 'baixa';
         else if (precoHerdado || !capacidade) confianca = 'media';
