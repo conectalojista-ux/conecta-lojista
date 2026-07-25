@@ -586,7 +586,7 @@
     var CORES_CONHECIDAS = [
       'preto', 'branco', 'azul', 'roxo', 'vermelho', 'verde', 'amarelo', 'laranja', 'cinza',
       'dourado', 'prata', 'grafite', 'rosa', 'bege', 'titanio', 'titanium', 'meia-noite', 'estelar',
-      'silver', 'natural', 'gold', 'gray', 'starlight', 'citrus', 'deserto', 'desert', 'jet black', 'midnight',
+      'silver', 'natural', 'gold', 'gray', 'starlight', 'citrus', 'deserto', 'desert', 'jet black', 'midnight', 'black',
     ];
     var RUIDO_SUBSTRINGS = [
       'pix', 'dinheiro', 'cartao', 'segunda a sexta', 'sabado', 'domingo', 'fechado', 'sedex',
@@ -809,8 +809,38 @@
     // Pra iPhone/iPad, remonta o nome no formato padrão: tira ruído técnico,
     // capitaliza Pro/Max/Plus/Air, garante o prefixo da marca e recoloca a
     // capacidade no fim (com "GB"/"TB", igual ao catálogo do scraper).
+    // Apple Watch: catálogo do scraper usa "Series 11 46mm" / "Series SE 3
+    // 44mm" / "Ultra 3th" (sem "Apple Watch" no nome, sem campo de
+    // capacidade — o tamanho fica dentro do nome mesmo). Fornecedor escreve
+    // "Apple Watch s11 46" / "Apple Watch ultra 3" — remonta pro mesmo
+    // padrão pra juntar com o filtro que já existe em vez de criar um novo.
+    function normalizarNomeWatch(modeloLinha) {
+      var limpo = limparModeloParaExibicao(modeloLinha)
+        .replace(/\bapple\s*watch\b/gi, '')
+        .replace(/\blacrado\b/gi, '')
+        .replace(/\bimportado\b/gi, '')
+        .replace(/\*?gps\+?celular\b/gi, '')
+        .replace(/[+*]/g, ' ')
+        .trim();
+      var tamanhoMatch = limpo.match(/\b(38|40|41|42|44|45|46|49)\b/);
+      var tamanho = tamanhoMatch ? tamanhoMatch[1] + 'mm' : '';
+      var nomeBase;
+      if (/\bultra\b/i.test(limpo)) {
+        var genUltra = limpo.match(/ultra\s*(\d+)/i);
+        nomeBase = 'Ultra' + (genUltra ? ' ' + genUltra[1] + 'th' : '');
+      } else if (/\bse\b/i.test(limpo)) {
+        var genSe = limpo.match(/se\s*(\d+)/i);
+        nomeBase = 'Series SE' + (genSe ? ' ' + genSe[1] : '');
+      } else {
+        var genSerie = limpo.match(/s(\d+)\b/i) || limpo.match(/\b(\d+)\b/);
+        nomeBase = 'Series' + (genSerie ? ' ' + genSerie[1] : '');
+      }
+      return (nomeBase + ' ' + tamanho).replace(/\s+/g, ' ').trim();
+    }
+
     function normalizarNomeModelo(modeloLinha, categoria, capacidade) {
       var limpo = limparModeloParaExibicao(modeloLinha);
+      if (categoria === 'watch') return normalizarNomeWatch(modeloLinha);
       if (categoria !== 'iphone' && categoria !== 'ipad') return limpo;
 
       limpo = limpo
@@ -967,7 +997,13 @@
       }
 
       if (!variantes.length) {
-        montarOferta(null, precoPadrao, false);
+        // Watch: a cor as vezes vem embutida na propria linha do modelo
+        // (ex: "Apple Watch ultra 3 black lacrado importado", sem linha de
+        // cor separada) — só tenta pra watch, iPhone/iPad já resolvem cor
+        // por linha separada e isso poderia confundir com palavra da
+        // descrição (ex: "caixa branca").
+        var corEmbutida = (estado.categoria === 'watch') ? extrairCor(modeloLinha) : null;
+        montarOferta(corEmbutida, precoPadrao, false);
       } else {
         variantes.forEach(function(v) { montarOferta(v.cor, v.preco, v.herdado); });
       }
