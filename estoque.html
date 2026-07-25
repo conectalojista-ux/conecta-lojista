@@ -656,14 +656,17 @@
     // indice direto) e necessario pra nao quebrar emoji de mais de 1 code
     // point no meio.
     function extrairCores(linha) {
+      // Texto explícito tem prioridade sobre o emoji — o emoji é só uma
+      // aproximação visual (ex: "🩶Silver" não é "Cinza" genérico, é Silver
+      // mesmo; o fornecedor escreveu o nome real da cor do lado).
+      var corTexto = extrairCor(linha);
+      if (corTexto) return [corTexto];
       var porEmoji = [];
       Array.from(linha).forEach(function(ch) {
         var nome = EMOJI_CORES[ch];
         if (nome && porEmoji.indexOf(nome) === -1) porEmoji.push(nome);
       });
-      if (porEmoji.length) return porEmoji;
-      var corTexto = extrairCor(linha);
-      return corTexto ? [corTexto] : [];
+      return porEmoji;
     }
 
     // Uma linha só é "linha de cor" de verdade se, tirando a cor (e preço/
@@ -851,6 +854,13 @@
       // (ex: "Apple pencil pro 💵720") — captura como padrao inicial.
       var precoPadrao = extrairPreco(modeloLinha);
       var variantes = [];
+      // Cor sem preço na própria linha SEMPRE espera o próximo preço que
+      // aparecer (fica aqui até lá) — só usa um preço "herdado" de um grupo
+      // anterior se o bloco terminar sem nenhum preço novo depois dela.
+      // Caso real: "Rosa" / "Azul" / "R$2650" / "Silver" / "R$2700" — Rosa e
+      // Azul valem 2650, Silver vale 2700 (preço mais próximo depois dela),
+      // não o último preço do bloco pra todo mundo.
+      var corBuffer = [];
 
       for (var j = 0; j < linhasUteis.length; j++) {
         if (j === modeloIdx) continue;
@@ -858,25 +868,26 @@
         var precoDaLinha = extrairPreco(linha);
         var coresDaLinha = extrairCores(linha);
         if (coresDaLinha.length) {
-          var precoResolvido = precoDaLinha !== null ? precoDaLinha : precoPadrao;
-          // varias cores emoji na mesma linha compartilham o mesmo preco
-          // (ex: "🤍🖤🧡R$5150,00" = 3 variantes, mesmo valor)
-          coresDaLinha.forEach(function(cor) {
-            variantes.push({ cor: cor, preco: precoResolvido, herdado: precoDaLinha === null });
-          });
-          if (precoDaLinha !== null) precoPadrao = precoDaLinha;
+          if (precoDaLinha !== null) {
+            // varias cores emoji na mesma linha compartilham o mesmo preco
+            // (ex: "🤍🖤🧡R$5150,00" = 3 variantes, mesmo valor)
+            coresDaLinha.forEach(function(cor) { variantes.push({ cor: cor, preco: precoDaLinha, herdado: false }); });
+            precoPadrao = precoDaLinha;
+          } else {
+            coresDaLinha.forEach(function(cor) { corBuffer.push(cor); });
+          }
         } else if (precoDaLinha !== null) {
+          corBuffer.forEach(function(cor) { variantes.push({ cor: cor, preco: precoDaLinha, herdado: true }); });
+          corBuffer = [];
           precoPadrao = precoDaLinha;
         }
         // qualquer outra linha (especificacao extra, aviso dentro do bloco) e ignorada
       }
 
-      // Caso real: cor vem ANTES do preco que se aplica a ela (ex: "Azul" \n
-      // "R$3350", 1 variante so) — a resolucao acima so olha preco que ja
-      // apareceu antes. Preenche com o ultimo preco visto no bloco como
-      // rede de seguranca final (nao sobrescreve quem ja tem preco certo).
-      variantes.forEach(function(v) {
-        if (v.preco === null && precoPadrao !== null) { v.preco = precoPadrao; v.herdado = true; }
+      // Sobrou cor sem nenhum preço depois dela em todo o bloco (raro) —
+      // rede de segurança final, usa o último preço conhecido.
+      corBuffer.forEach(function(cor) {
+        variantes.push({ cor: cor, preco: precoPadrao, herdado: true });
       });
 
       var blocoJaMarcadoNaoReconhecido = false;
