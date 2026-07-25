@@ -759,9 +759,21 @@
       return semSimbolos.length < 2;
     }
 
-    function extrairCapacidade(modeloLinha) {
+    function extrairCapacidade(modeloLinha, categoria) {
       var m = modeloLinha.match(/(\d+)\s?(GB|TB)\b/i);
-      return m ? (m[1] + m[2]).toUpperCase() : null;
+      if (m) return (m[1] + m[2]).toUpperCase();
+      // fornecedor as vezes escreve so o numero, sem "GB" (ex: "17 pro 256
+      // eSIM lacrado importado" = 256GB implicito) — assume GB pra
+      // iPhone/iPad, e so pra valores plausiveis de capacidade real, pra
+      // nao confundir com o numero da geracao do aparelho (o "17" de
+      // "iPhone 17")
+      if (categoria === 'iphone' || categoria === 'ipad') {
+        var candidatos = ['512', '256', '128', '64'];
+        for (var i = 0; i < candidatos.length; i++) {
+          if (new RegExp('(?:^|\\D)' + candidatos[i] + '(?:\\D|$)').test(modeloLinha)) return candidatos[i] + 'GB';
+        }
+      }
+      return null;
     }
 
     function limparModeloParaExibicao(s) {
@@ -811,7 +823,7 @@
           }
         }
         if (precoTraco === null) { naoReconhecido.push(blocoOriginal); return; }
-        var capacidadeTraco = extrairCapacidade(listaTraco.modelo);
+        var capacidadeTraco = extrairCapacidade(listaTraco.modelo, estado.categoria);
         var confiancaTraco = !estado.categoria ? 'baixa' : (capacidadeTraco ? 'alta' : 'media');
         listaTraco.cores.forEach(function(cor) {
           ofertas.push({
@@ -834,7 +846,7 @@
       if (modeloIdx === -1) { naoReconhecido.push(blocoOriginal); return; }
 
       var modeloLinha = linhasUteis[modeloIdx];
-      var capacidade = extrairCapacidade(modeloLinha);
+      var capacidade = extrairCapacidade(modeloLinha, estado.categoria);
       // A propria linha do modelo pode ja trazer o preco junto
       // (ex: "Apple pencil pro 💵720") — captura como padrao inicial.
       var precoPadrao = extrairPreco(modeloLinha);
