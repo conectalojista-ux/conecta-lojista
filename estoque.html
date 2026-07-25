@@ -764,6 +764,15 @@
     }
 
     function extrairCapacidade(modeloLinha, categoria) {
+      // MacBook: "8/256" ou "16/512 GB" = RAM/Armazenamento (não é um
+      // intervalo nem GB duplicado) — mostra os dois, mais útil pro lojista
+      // do que só o armazenamento sozinho. Checado antes da regra genérica
+      // abaixo pra não perder o "16" (RAM) quando só o armazenamento tem
+      // "GB" escrito (ex: "16/512 GB").
+      if (categoria === 'macbook') {
+        var mb = modeloLinha.match(/(\d+)\s*\/\s*(\d+)\s?(GB|TB)?\b/i);
+        if (mb) return mb[1] + 'GB/' + mb[2] + (mb[3] || 'GB').toUpperCase();
+      }
       var m = modeloLinha.match(/(\d+)\s?(GB|TB)\b/i);
       if (m) return (m[1] + m[2]).toUpperCase();
       // fornecedor as vezes escreve so o numero, sem "GB" (ex: "17 pro 256
@@ -791,6 +800,49 @@
         .replace(/^[-*]\s+/, '')
         .replace(/\s+/g, ' ')
         .trim();
+    }
+
+    // Fornecedor escreve a descrição toda junto com o nome ("17 pro Max 256
+    // eSIM lacrado importado") — isso vira o "modelo" salvo, mas não bate
+    // com a grafia padrão do catálogo ("iPhone 17 Pro Max 256GB"), então o
+    // site cria um filtro/coluna NOVO em vez de juntar com o que já existe.
+    // Pra iPhone/iPad, remonta o nome no formato padrão: tira ruído técnico,
+    // capitaliza Pro/Max/Plus/Air, garante o prefixo da marca e recoloca a
+    // capacidade no fim (com "GB"/"TB", igual ao catálogo do scraper).
+    function normalizarNomeModelo(modeloLinha, categoria, capacidade) {
+      var limpo = limparModeloParaExibicao(modeloLinha);
+      if (categoria !== 'iphone' && categoria !== 'ipad') return limpo;
+
+      limpo = limpo
+        .replace(/\([A-Za-z]\d{2,}\)|\b[A-Za-z]\d{2,}\b/g, '') // codigo de chip, ex: "(A16)"
+        .replace(/\be[- ]?sim\b/gi, '')
+        .replace(/\bchip\s*f[ií]sico\b/gi, '')
+        .replace(/\bchip\s*virtual\b/gi, '')
+        .replace(/\blacrado\b/gi, '')
+        .replace(/\bimportado\b/gi, '')
+        .replace(/\bcpo\b/gi, '')
+        .replace(/\bhn\b/gi, '')
+        .replace(/\bnf\b/gi, '')
+        .replace(/\bnacional\b/gi, '')
+        .replace(/\d+\s*anos?\s*de\s*garantia(\s*apple)?\b/gi, '')
+        .replace(/\bgarantia\b/gi, '')
+        .replace(/\bapple\b/gi, '')
+        .replace(/\bcaixa\s*branc[ao]\b/gi, '')
+        .replace(/[+*]/g, ' ')
+        .replace(/\bpro\b/gi, 'Pro').replace(/\bmax\b/gi, 'Max')
+        .replace(/\bplus\b/gi, 'Plus').replace(/\bair\b/gi, 'Air')
+        .replace(/\bmini\b/gi, 'Mini');
+
+      if (capacidade) {
+        var numCap = capacidade.match(/\d+/)[0];
+        limpo = limpo.replace(new RegExp('(^|\\D)' + numCap + '\\s?(GB|TB)?(?=\\D|$)', 'i'), '$1');
+      }
+      limpo = limpo.replace(/\s+/g, ' ').trim();
+
+      var prefixo = categoria === 'iphone' ? 'iPhone' : 'iPad';
+      if (limpo.toLowerCase().indexOf(prefixo.toLowerCase()) !== 0) limpo = (prefixo + ' ' + limpo).trim();
+      if (capacidade) limpo += ' ' + capacidade;
+      return limpo.replace(/\s+/g, ' ').trim();
     }
 
     function formatarValor(n) {
@@ -833,7 +885,7 @@
           ofertas.push({
             categoria: estado.categoria || '',
             condicao: estado.condicao,
-            modelo: limparModeloParaExibicao(listaTraco.modelo),
+            modelo: normalizarNomeModelo(listaTraco.modelo, estado.categoria, capacidadeTraco),
             cor: cor,
             variante: capacidadeTraco || '',
             valor_num: precoTraco,
@@ -906,7 +958,7 @@
         ofertas.push({
           categoria: estado.categoria || '',
           condicao: estado.condicao,
-          modelo: limparModeloParaExibicao(modeloLinha),
+          modelo: normalizarNomeModelo(modeloLinha, estado.categoria, capacidade),
           cor: cor || '',
           variante: capacidade || '',
           valor_num: preco,
