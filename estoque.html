@@ -341,6 +341,7 @@
 
       <div id="area-revisao" style="display:none">
         <div class="resumo-bar" id="resumo-bar"></div>
+        <button class="btn-publicar" onclick="publicarEstoque()" id="btn-publicar-topo" style="margin-bottom:16px">Publicar ofertas</button>
         <div class="tabela-wrap">
           <table class="rev">
             <thead>
@@ -1230,13 +1231,17 @@
     };
 
     window.publicarEstoque = async function() {
-      var btn = document.getElementById('btn-publicar');
+      // Botao existe duas vezes (topo e fim da tabela — lista pode ter
+      // dezenas de linhas e o de baixo passa despercebido), os dois ficam
+      // sincronizados juntos.
+      var btns = document.querySelectorAll('.btn-publicar');
+      function setBtns(disabled, texto) { btns.forEach(function(b) { b.disabled = disabled; b.textContent = texto; }); }
       var prontas = ofertasAtuais.filter(function(o) { return o.categoria && o.modelo && precoValido(o); });
       if (!prontas.length) { alert('Nenhuma oferta pronta pra publicar — preenche categoria, modelo e preço de pelo menos uma linha.'); return; }
       if (prontas.length !== ofertasAtuais.length) {
         if (!confirm((ofertasAtuais.length - prontas.length) + ' linha(s) sem categoria/modelo/preço vão ser ignoradas. Publicar mesmo assim?')) return;
       }
-      btn.disabled = true; btn.textContent = 'Publicando…';
+      setBtns(true, 'Publicando…');
       try {
         var payload = prontas.map(function(o) {
           return {
@@ -1246,7 +1251,7 @@
           };
         });
         var { data, error } = await supabase.rpc('publicar_estoque_fornecedor', { p_ofertas: payload });
-        if (error) { alert('Erro ao publicar: ' + error.message); btn.disabled = false; btn.textContent = 'Publicar ofertas'; return; }
+        if (error) { alert('Erro ao publicar: ' + error.message); setBtns(false, 'Publicar ofertas'); return; }
         document.getElementById('msg-sucesso-wrap').innerHTML =
           '<div class="msg-sucesso">✓ ' + data + ' oferta(s) publicada(s) com sucesso! Já estão visíveis no Conecta Lojista.</div>';
         document.getElementById('lista-colada').value = '';
@@ -1256,7 +1261,7 @@
       } catch (e) {
         alert('Erro ao publicar: ' + e.message);
       }
-      btn.disabled = false; btn.textContent = 'Publicar ofertas';
+      setBtns(false, 'Publicar ofertas');
     };
 
     // Fonte única de verdade: o supabase-js dispara este callback imediatamente
