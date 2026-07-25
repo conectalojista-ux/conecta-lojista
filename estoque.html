@@ -88,6 +88,8 @@
       color:var(--gray); padding:10px; font-weight:600; font-size:13px;
     }
     .btn-secondary:hover { border-color:#3a3a40; opacity:1; color:var(--text); }
+    .btn-perigo { background:none; border:1.5px solid rgba(248,113,113,.4); color:#f87171; width:auto; padding:10px 18px; margin-top:16px; }
+    .btn-perigo:hover { background:rgba(248,113,113,.12); opacity:1; }
     .loading { text-align:center; color:var(--gray); font-size:13px; padding:20px 0; }
     .check-linha {
       display:flex; align-items:flex-start; gap:9px; font-size:12.5px; font-weight:400;
@@ -335,6 +337,7 @@
             <tbody id="tbody-meus-produtos"></tbody>
           </table>
         </div>
+        <button class="btn-perigo" id="btn-limpar-estoque" onclick="limparEstoque()" style="display:none">Limpar todo o estoque publicado</button>
       </div>
 
       <div id="msg-sucesso-wrap"></div>
@@ -1207,7 +1210,19 @@
           '<td>' + esc(o.variante || '') + '</td>' +
           '<td>' + (o.valor_num != null ? Number(o.valor_num).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '') + '</td></tr>';
       }).join('');
+      document.getElementById('btn-limpar-estoque').style.display = produtos.length ? '' : 'none';
     }
+
+    window.limparEstoque = async function() {
+      if (!confirm('Apagar TODO o seu estoque publicado no Conecta Lojista? Isso remove seus produtos do site na hora — não tem como desfazer. Você pode publicar de novo quando quiser.')) return;
+      var btn = document.getElementById('btn-limpar-estoque');
+      btn.disabled = true; btn.textContent = 'Limpando…';
+      var res = await supabase.rpc('limpar_meu_estoque');
+      btn.disabled = false; btn.textContent = 'Limpar todo o estoque publicado';
+      if (res.error) { alert('Erro ao limpar: ' + res.error.message); return; }
+      precosAnteriores = null; // invalida o cache de comparacao de preco
+      carregarMeusProdutos();
+    };
 
     window.processarPlanilha = function(event) {
       var file = event.target.files[0];
