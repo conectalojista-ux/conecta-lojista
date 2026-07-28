@@ -1296,42 +1296,42 @@
       <div id="cat-filters">
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="iphone" checked onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="iphone" checked onchange="onCatChg(this)">
             <span class="check-label">📱 iPhone</span>
           </div>
           <span class="check-count" id="cc-iphone">0</span>
         </label>
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="ipad" onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="ipad" onchange="onCatChg(this)">
             <span class="check-label">📟 iPad</span>
           </div>
           <span class="check-count" id="cc-ipad">0</span>
         </label>
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="macbook" onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="macbook" onchange="onCatChg(this)">
             <span class="check-label">💻 MacBook</span>
           </div>
           <span class="check-count" id="cc-macbook">0</span>
         </label>
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="watch" onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="watch" onchange="onCatChg(this)">
             <span class="check-label">⌚ Apple Watch</span>
           </div>
           <span class="check-count" id="cc-watch">0</span>
         </label>
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="eletronicos" onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="eletronicos" onchange="onCatChg(this)">
             <span class="check-label">🎮 Eletrônicos</span>
           </div>
           <span class="check-count" id="cc-eletronicos">0</span>
         </label>
         <label class="check-item">
           <div class="check-left">
-            <input class="check-input" type="checkbox" data-cat="acessorios" onchange="onCatChg()">
+            <input class="check-input" type="checkbox" data-cat="acessorios" onchange="onCatChg(this)">
             <span class="check-label">🔌 Acessórios</span>
           </div>
           <span class="check-count" id="cc-acessorios">0</span>
@@ -1983,7 +1983,15 @@
   window.closeUpgradeModal= closeUpgradeModal;
   window.goToCheckout     = goToCheckout;
 
-  window.onCatChg = function() { showAllMod=false; showAllArm=false; populateDynamicFilters(); applyAndRender(); };
+  window.onCatChg = function(el) {
+    // Categoria é seleção única — marcar uma desmarca qualquer outra que
+    // já estivesse marcada (evita mistura de categorias bem diferentes,
+    // ex: iPhone + Acessórios ao mesmo tempo).
+    if (el && el.checked) {
+      document.querySelectorAll('.check-input').forEach(function(c) { if (c !== el) c.checked = false; });
+    }
+    showAllMod=false; showAllArm=false; populateDynamicFilters(); applyAndRender();
+  };
   window.onModeloChg = function(el) { var m=el.dataset.modelo; if(el.checked) selModelos.add(m); else selModelos.delete(m); showAllArm=false; populateDynamicFilters(); applyAndRender(); };
   window.onCorClick = function(cor) { if(selCores.has(cor)) selCores.delete(cor); else selCores.add(cor); populateDynamicFilters(); applyAndRender(); };
   window.onArmChg = function(el) { var a=el.dataset.arm; if(el.checked) selStorages.add(a); else selStorages.delete(a); applyAndRender(); };
@@ -2358,9 +2366,12 @@
     var params = new URLSearchParams(window.location.search);
 
     if (params.has('cat')) {
+      // categoria é seleção única — se um link antigo tiver mais de uma,
+      // mantém só a primeira
       var list = params.get('cat') ? params.get('cat').split(',') : [];
+      var primeira = list[0];
       document.querySelectorAll('.check-input').forEach(function(el){
-        el.checked = list.indexOf(el.dataset.cat) >= 0;
+        el.checked = el.dataset.cat === primeira;
       });
     }
     if (params.has('q')) { var _q = params.get('q'); if (!_q.includes('@')) document.getElementById('inp-search').value = _q; }
