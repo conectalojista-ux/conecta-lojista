@@ -1346,6 +1346,23 @@
       <button class="ver-mais-btn" id="btn-ver-mais-modelo" style="display:none" onclick="toggleVerMais('modelo')"></button>
     </div>
 
+    <!-- Condição -->
+    <div class="filter-section">
+      <div class="filter-label">Condição</div>
+      <label class="radio-item">
+        <input class="radio-input" type="radio" name="cond" value="" checked onchange="applyAndRender()">
+        <span class="radio-label">Todos</span>
+      </label>
+      <label class="radio-item">
+        <input class="radio-input" type="radio" name="cond" value="Novo" onchange="applyAndRender()">
+        <span class="radio-label">Novo</span>
+      </label>
+      <label class="radio-item">
+        <input class="radio-input" type="radio" name="cond" value="Usado" onchange="applyAndRender()">
+        <span class="radio-label">Usado</span>
+      </label>
+    </div>
+
     <!-- Cor -->
     <div class="filter-section" id="fs-cor">
       <div class="filter-label">Cor</div>
@@ -1374,23 +1391,6 @@
           <input class="price-input" id="f-pmax-inp" type="number" placeholder="Máx" max="50000" aria-label="Preço máximo (R$)" oninput="applyAndRender()">
         </div>
       </div>
-    </div>
-
-    <!-- Condição -->
-    <div class="filter-section">
-      <div class="filter-label">Condição</div>
-      <label class="radio-item">
-        <input class="radio-input" type="radio" name="cond" value="" checked onchange="applyAndRender()">
-        <span class="radio-label">Todos</span>
-      </label>
-      <label class="radio-item">
-        <input class="radio-input" type="radio" name="cond" value="Novo" onchange="applyAndRender()">
-        <span class="radio-label">Novo</span>
-      </label>
-      <label class="radio-item">
-        <input class="radio-input" type="radio" name="cond" value="Usado" onchange="applyAndRender()">
-        <span class="radio-label">Usado</span>
-      </label>
     </div>
 
     </div><!-- /sidebar-body -->
