@@ -1992,9 +1992,19 @@
     }
     showAllMod=false; showAllArm=false; populateDynamicFilters(); applyAndRender();
   };
-  window.onModeloChg = function(el) { var m=el.dataset.modelo; if(el.checked) selModelos.add(m); else selModelos.delete(m); showAllArm=false; populateDynamicFilters(); applyAndRender(); };
+  window.onModeloChg = function(el) {
+    // Modelo tambem e selecao unica — marcar um desmarca qualquer outro
+    var m = el.dataset.modelo;
+    if (el.checked) { selModelos.clear(); selModelos.add(m); } else { selModelos.delete(m); }
+    showAllArm=false; populateDynamicFilters(); applyAndRender();
+  };
   window.onCorClick = function(cor) { if(selCores.has(cor)) selCores.delete(cor); else selCores.add(cor); populateDynamicFilters(); applyAndRender(); };
-  window.onArmChg = function(el) { var a=el.dataset.arm; if(el.checked) selStorages.add(a); else selStorages.delete(a); applyAndRender(); };
+  window.onArmChg = function(el) {
+    // Armazenamento tambem e selecao unica — marcar um desmarca qualquer outro
+    var a = el.dataset.arm;
+    if (el.checked) { selStorages.clear(); selStorages.add(a); } else { selStorages.delete(a); }
+    renderArmList(); applyAndRender();
+  };
   window.toggleVerMais = function(type) {
     if (type==='modelo') { showAllMod=!showAllMod; renderModeloList(); }
     else if (type==='arm') { showAllArm=!showAllArm; renderArmList(); }
@@ -2401,9 +2411,9 @@
       var r = document.querySelector('input[name="cond"][value="' + params.get('cond') + '"]');
       if (r) r.checked = true;
     }
-    if (params.has('mod')) params.get('mod').split(',').forEach(function(m){ if (m) selModelos.add(m.toLowerCase()); });
+    if (params.has('mod')) { var _mFirst = params.get('mod').split(',')[0]; if (_mFirst) selModelos.add(_mFirst.toLowerCase()); }
     if (params.has('cor')) params.get('cor').split(',').forEach(function(c){ if (c) selCores.add(c); });
-    if (params.has('arm')) params.get('arm').split(',').forEach(function(a){ if (a) selStorages.add(a); });
+    if (params.has('arm')) { var _aFirst = params.get('arm').split(',')[0]; if (_aFirst) selStorages.add(_aFirst); }
     if (params.has('sort')) document.getElementById('sel-sort').value = params.get('sort');
     if (params.has('pp')) {
       var pp = params.get('pp');
