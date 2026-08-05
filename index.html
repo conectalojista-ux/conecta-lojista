@@ -1259,6 +1259,7 @@
     <li>✓ Atualização diária de ofertas</li>
     <li>✓ Cancele quando quiser</li>
   </ul>
+  <p class="upgrade-note" id="upgrade-email-warning" style="color:#f59e0b;font-weight:600"></p>
   <button class="btn-upgrade" onclick="goToCheckout()">Assinar agora</button>
   <p class="upgrade-note">Ao assinar, você concorda com nossos <a href="termos.html" target="_blank">Termos de Uso</a>.</p>
   <p class="upgrade-note">Já é assinante? <a href="#" onclick="closeUpgradeModal();openAuthModal('login');return false">Entrar na sua conta</a></p>
@@ -1712,6 +1713,15 @@
   function openUpgradeModal() {
     _lastFocus = document.activeElement;
     fillUpgradeSocial();
+    // Pagamento com e-mail diferente da conta do site não vincula a
+    // assinatura automaticamente (já aconteceu com um cliente real) —
+    // avisa antes de ir pro checkout da Stripe.
+    var warnEl = document.getElementById('upgrade-email-warning');
+    if (warnEl) {
+      warnEl.textContent = (authState.user && authState.user.email)
+        ? '⚠ Pague usando o mesmo e-mail da sua conta: ' + authState.user.email
+        : '⚠ Pague usando o mesmo e-mail da sua conta no Conecta Lojista.';
+    }
     document.getElementById('modal-upgrade-overlay').classList.add('open');
     document.getElementById('modal-upgrade').classList.add('open');
     setTimeout(function(){ window._focusModal('modal-upgrade'); }, 30);
