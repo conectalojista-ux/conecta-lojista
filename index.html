@@ -1134,7 +1134,7 @@
     <!-- AUTH AREA -->
     <div class="header-auth" id="header-auth">
       <button class="btn-hdr-login" onclick="openAuthModal('login')">Entrar</button>
-      <button class="btn-hdr-assine" onclick="openUpgradeModal()">Assinar — R$&nbsp;100/mês</button>
+      <button class="btn-hdr-assine" onclick="openUpgradeModal()">Assinar — R$&nbsp;197/mês</button>
     </div>
 
     <button class="btn-dark-toggle" id="btn-dark-toggle" onclick="toggleDark()" title="Alternar modo escuro" aria-label="Alternar modo claro/escuro">
@@ -1249,7 +1249,7 @@
   <p class="upgrade-sub">Assine o Conecta Lojista e veja nome, contato e WhatsApp direto de todos os fornecedores.</p>
   <div class="upgrade-social" id="upgrade-social"></div>
   <div class="upgrade-price">
-    <span class="price-val">R$ 100</span>
+    <span class="price-val">R$ 197</span>
     <span class="price-period">/mês</span>
   </div>
   <ul class="upgrade-benefits">
@@ -1495,10 +1495,10 @@
   /* ── AUTH STATE ─────────────────────────────────────── */
   var authState = { user: null, isSubscriber: false };
 
-  var STRIPE_CHECKOUT_URL = 'https://buy.stripe.com/fZubJ061f47uaqX3C07ok00';
+  var STRIPE_CHECKOUT_URL = 'https://buy.stripe.com/9B6dR8ahv47u42z2xW7ok01';
 
   /* Rótulo de preço — fonte única usada no header e em qualquer CTA de assinatura */
-  var PRICE_LABEL = 'R$ 100/mês';
+  var PRICE_LABEL = 'R$ 197/mês';
 
   function renderHeaderAuth() {
     var el = document.getElementById('header-auth');
