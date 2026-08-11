@@ -819,6 +819,18 @@
 
     /* ── AUTH AREA (HEADER) ──────────────────────────────── */
     .header-auth { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+    .aviso-pendente {
+      display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+      background:#fef3c7; color:#92400e; border-bottom:1px solid #fcd34d;
+      padding:10px 16px; font-size:13px; font-weight:600; text-align:center;
+    }
+    .aviso-pendente button {
+      background:#92400e; color:#fff; border:none; border-radius:8px;
+      padding:7px 16px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;
+    }
+    .aviso-pendente button:hover { opacity:.88; }
+    body.dark .aviso-pendente { background:rgba(245,158,11,.14); color:#fbbf24; border-bottom-color:rgba(245,158,11,.3); }
+    body.dark .aviso-pendente button { background:#f59e0b; color:#1a1a1a; }
     .btn-hdr-login {
       background:none; border:1.5px solid var(--gray-border);
       color:var(--black); border-radius:20px;
@@ -1161,6 +1173,13 @@
   </div>
 </header>
 
+<!-- Aviso de pagamento pendente — só aparece pra quem está no período de
+     carência (cartão recusado, acesso ainda liberado por 1 dia) -->
+<div class="aviso-pendente" id="aviso-pendente" style="display:none">
+  <span>⚠️ Sua última cobrança não foi aprovada. Regularize para não perder o acesso — o valor da sua assinatura continua o mesmo.</span>
+  <button onclick="openUpgradeModal()">Regularizar</button>
+</div>
+
 <!-- GREEN STATS BAR -->
 <div class="green-bar">
   <div class="green-bar-inner">
@@ -1244,25 +1263,40 @@
 <div class="modal-overlay" id="modal-upgrade-overlay" onclick="closeUpgradeModal()"></div>
 <div class="modal-box modal-upgrade" id="modal-upgrade" role="dialog" aria-modal="true" aria-label="Assinar Conecta Lojista">
   <button class="modal-close" onclick="closeUpgradeModal()" aria-label="Fechar">✕</button>
-  <div class="upgrade-icon">🔒</div>
-  <h2 class="upgrade-title">Acesso completo aos fornecedores</h2>
-  <p class="upgrade-sub">Assine o Conecta Lojista e veja nome, contato e WhatsApp direto de todos os fornecedores.</p>
-  <div class="upgrade-social" id="upgrade-social"></div>
-  <div class="upgrade-price">
-    <span class="price-val">R$ 197</span>
-    <span class="price-period">/mês</span>
+
+  <!-- Assinatura pendente: quem já tem assinatura e só teve o cartão
+       recusado NÃO deve assinar de novo (criaria cobrança duplicada, e no
+       preço novo) — vê só o caminho de regularizar a que já existe. -->
+  <div id="upgrade-regularizar" style="display:none">
+    <div class="upgrade-icon">⚠️</div>
+    <h2 class="upgrade-title">Pagamento pendente</h2>
+    <p class="upgrade-sub" id="regularizar-sub">Sua última cobrança não foi aprovada. Regularize para manter seu acesso — o valor e as condições da sua assinatura continuam os mesmos.</p>
+    <a class="btn-upgrade" id="btn-regularizar" href="#" target="_blank" rel="noopener" style="display:inline-block;text-align:center;text-decoration:none">Regularizar pagamento</a>
+    <p class="upgrade-note" id="regularizar-erro" style="display:none;color:#f59e0b"></p>
+    <p class="upgrade-note">Precisa de ajuda? Fala com a gente pelo WhatsApp.</p>
   </div>
-  <ul class="upgrade-benefits">
-    <li>✓ Nome completo de todos os fornecedores</li>
-    <li>✓ Contato direto via WhatsApp com 1 clique</li>
-    <li>✓ Acesso a todas as categorias (iPhone, iPad, MacBook, Watch)</li>
-    <li>✓ Atualização diária de ofertas</li>
-    <li>✓ Cancele quando quiser</li>
-  </ul>
-  <p class="upgrade-note" id="upgrade-email-warning" style="color:#f59e0b;font-weight:600"></p>
-  <button class="btn-upgrade" onclick="goToCheckout()">Assinar agora</button>
-  <p class="upgrade-note">Ao assinar, você concorda com nossos <a href="termos.html" target="_blank">Termos de Uso</a>.</p>
-  <p class="upgrade-note">Já é assinante? <a href="#" onclick="closeUpgradeModal();openAuthModal('login');return false">Entrar na sua conta</a></p>
+
+  <div id="upgrade-assinar">
+    <div class="upgrade-icon">🔒</div>
+    <h2 class="upgrade-title">Acesso completo aos fornecedores</h2>
+    <p class="upgrade-sub">Assine o Conecta Lojista e veja nome, contato e WhatsApp direto de todos os fornecedores.</p>
+    <div class="upgrade-social" id="upgrade-social"></div>
+    <div class="upgrade-price">
+      <span class="price-val">R$ 197</span>
+      <span class="price-period">/mês</span>
+    </div>
+    <ul class="upgrade-benefits">
+      <li>✓ Nome completo de todos os fornecedores</li>
+      <li>✓ Contato direto via WhatsApp com 1 clique</li>
+      <li>✓ Acesso a todas as categorias (iPhone, iPad, MacBook, Watch)</li>
+      <li>✓ Atualização diária de ofertas</li>
+      <li>✓ Cancele quando quiser</li>
+    </ul>
+    <p class="upgrade-note" id="upgrade-email-warning" style="color:#f59e0b;font-weight:600"></p>
+    <button class="btn-upgrade" onclick="goToCheckout()">Assinar agora</button>
+    <p class="upgrade-note">Ao assinar, você concorda com nossos <a href="termos.html" target="_blank">Termos de Uso</a>.</p>
+    <p class="upgrade-note">Já é assinante? <a href="#" onclick="closeUpgradeModal();openAuthModal('login');return false">Entrar na sua conta</a></p>
+  </div>
 </div>
 
 <!-- MAIN BODY -->
@@ -1493,7 +1527,7 @@
   var supabase = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
   /* ── AUTH STATE ─────────────────────────────────────── */
-  var authState = { user: null, isSubscriber: false };
+  var authState = { user: null, isSubscriber: false, isPastDue: false };
 
   var STRIPE_CHECKOUT_URL = 'https://buy.stripe.com/9B6dR8ahv47u42z2xW7ok01';
 
@@ -1514,14 +1548,30 @@
     }
     var priceFilter = document.getElementById('filter-price-section');
     if (priceFilter) priceFilter.style.display = authState.isSubscriber ? '' : 'none';
+    var aviso = document.getElementById('aviso-pendente');
+    if (aviso) aviso.style.display = authState.isPastDue ? '' : 'none';
   }
 
   async function checkSubscription(userId) {
     var res = await supabase.from('subscribers').select('status,subscription_end').eq('id', userId).single();
+    authState.isPastDue = false;
     if (!res.data) return false;
+    var fim = res.data.subscription_end ? new Date(res.data.subscription_end) : null;
     var active = res.data.status === 'active';
-    var notExpired = !res.data.subscription_end || new Date(res.data.subscription_end) > new Date();
-    return active && notExpired;
+    var notExpired = !fim || fim > new Date();
+    if (active && notExpired) return true;
+
+    // Pagamento recusado: mantém o acesso por 1 dia (mesma carência do
+    // servidor, em ofertas_contatos) — dá tempo de trocar o cartão sem
+    // perder o acesso na hora, e sem empurrar assinatura nova mais cara.
+    if (res.data.status === 'past_due' && fim && fim > new Date(Date.now() - 24 * 60 * 60 * 1000)) {
+      authState.isPastDue = true;
+      return true;
+    }
+    // Fora da carência, mas ainda com assinatura pendente na Stripe: não tem
+    // acesso, porém o certo é regularizar a existente, não assinar de novo.
+    if (res.data.status === 'past_due') authState.isPastDue = true;
+    return false;
   }
 
   /* Conta de fornecedor nunca deve navegar o site de assinante — manda
@@ -1710,8 +1760,49 @@
       '<div class="us-sep"></div>' +
       '<div class="us-item"><span class="us-num">Hoje</span><span class="us-lbl">Atualizado</span></div>';
   }
+  async function carregarFaturaPendente() {
+    var box = document.getElementById('upgrade-regularizar');
+    var btn = document.getElementById('btn-regularizar');
+    var erro = document.getElementById('regularizar-erro');
+    var sub = document.getElementById('regularizar-sub');
+    erro.style.display = 'none';
+    btn.style.display = '';
+    btn.textContent = 'Carregando…';
+    btn.removeAttribute('href');
+    try {
+      var res = await supabase.functions.invoke('minha-fatura-pendente');
+      var d = res.data || {};
+      if (d.tem_fatura && d.url) {
+        btn.textContent = 'Regularizar pagamento' + (d.valor ? ' — R$ ' + d.valor.toFixed(2).replace('.', ',') : '');
+        btn.href = d.url;
+        sub.textContent = 'Sua última cobrança não foi aprovada. Regularize para manter seu acesso — o valor e as condições da sua assinatura continuam os mesmos.';
+      } else {
+        // sem fatura em aberto (ex: Stripe ainda gerando, ou já cancelada)
+        btn.style.display = 'none';
+        erro.style.display = '';
+        erro.textContent = 'Não encontrei uma fatura em aberto agora. Fala com a gente pelo WhatsApp que a gente resolve na hora.';
+      }
+    } catch (e) {
+      btn.style.display = 'none';
+      erro.style.display = '';
+      erro.textContent = 'Não consegui carregar sua fatura agora. Tenta de novo em instantes ou fala com a gente pelo WhatsApp.';
+    }
+  }
+
   function openUpgradeModal() {
     _lastFocus = document.activeElement;
+    // Cliente com pagamento pendente vê o caminho de regularizar, não a
+    // oferta de assinatura nova (evita cobrança duplicada e preço maior).
+    var ehPendente = !!authState.isPastDue;
+    document.getElementById('upgrade-regularizar').style.display = ehPendente ? '' : 'none';
+    document.getElementById('upgrade-assinar').style.display = ehPendente ? 'none' : '';
+    if (ehPendente) {
+      document.getElementById('modal-upgrade-overlay').classList.add('open');
+      document.getElementById('modal-upgrade').classList.add('open');
+      carregarFaturaPendente();
+      setTimeout(function(){ window._focusModal('modal-upgrade'); }, 30);
+      return;
+    }
     fillUpgradeSocial();
     // Pagamento com e-mail diferente da conta do site não vincula a
     // assinatura automaticamente (já aconteceu com um cliente real) —
