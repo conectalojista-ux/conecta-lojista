@@ -831,6 +831,18 @@
     .aviso-pendente button:hover { opacity:.88; }
     body.dark .aviso-pendente { background:rgba(245,158,11,.14); color:#fbbf24; border-bottom-color:rgba(245,158,11,.3); }
     body.dark .aviso-pendente button { background:#f59e0b; color:#1a1a1a; }
+    .aviso-trial {
+      display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+      background:#dcfce7; color:#166534; border-bottom:1px solid #86efac;
+      padding:10px 16px; font-size:13px; font-weight:600; text-align:center;
+    }
+    .aviso-trial button {
+      background:#16a34a; color:#fff; border:none; border-radius:8px;
+      padding:7px 16px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;
+    }
+    .aviso-trial button:hover { opacity:.88; }
+    body.dark .aviso-trial { background:rgba(34,197,94,.12); color:#4ade80; border-bottom-color:rgba(34,197,94,.28); }
+    body.dark .aviso-trial button { background:var(--green); color:#052e16; }
     .btn-hdr-login {
       background:none; border:1.5px solid var(--gray-border);
       color:var(--black); border-radius:20px;
@@ -1180,6 +1192,12 @@
   <button onclick="openUpgradeModal()">Regularizar</button>
 </div>
 
+<!-- Teste grátis: vê preços e cidade, mas o contato do fornecedor só assinando -->
+<div class="aviso-trial" id="aviso-trial" style="display:none">
+  <span id="aviso-trial-texto"></span>
+  <button onclick="openUpgradeModal()">Assinar e ver os contatos</button>
+</div>
+
 <!-- GREEN STATS BAR -->
 <div class="green-bar">
   <div class="green-bar-inner">
@@ -1527,7 +1545,9 @@
   var supabase = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
   /* ── AUTH STATE ─────────────────────────────────────── */
-  var authState = { user: null, isSubscriber: false, isPastDue: false };
+  var authState = { user: null, isSubscriber: false, isPastDue: false, isTrial: false, trialDiasRestantes: 0 };
+  // Durante o teste grátis o usuário vê preço e cidade (mas não nome nem contato)
+  function vePreco() { return authState.isSubscriber || authState.isTrial; }
 
   var STRIPE_CHECKOUT_URL = 'https://buy.stripe.com/9B6dR8ahv47u42z2xW7ok01';
 
@@ -1547,16 +1567,38 @@
         '<button class="btn-hdr-assine" onclick="openUpgradeModal()">Assinar — ' + PRICE_LABEL + '</button>';
     }
     var priceFilter = document.getElementById('filter-price-section');
-    if (priceFilter) priceFilter.style.display = authState.isSubscriber ? '' : 'none';
+    if (priceFilter) priceFilter.style.display = vePreco() ? '' : 'none';
     var aviso = document.getElementById('aviso-pendente');
     if (aviso) aviso.style.display = authState.isPastDue ? '' : 'none';
+    var trial = document.getElementById('aviso-trial');
+    if (trial) {
+      trial.style.display = authState.isTrial ? '' : 'none';
+      if (authState.isTrial) {
+        var d = authState.trialDiasRestantes;
+        document.getElementById('aviso-trial-texto').textContent =
+          '🎁 Teste grátis — ' + (d === 1 ? 'último dia' : 'faltam ' + d + ' dias') +
+          '. Você está vendo os preços; assine para ver o nome e o WhatsApp dos fornecedores.';
+      }
+    }
   }
 
   async function checkSubscription(userId) {
     var res = await supabase.from('subscribers').select('status,subscription_end').eq('id', userId).single();
     authState.isPastDue = false;
+    authState.isTrial = false;
+    authState.trialDiasRestantes = 0;
     if (!res.data) return false;
     var fim = res.data.subscription_end ? new Date(res.data.subscription_end) : null;
+
+    // Teste grátis de 3 dias: vê preço e cidade, mas NÃO vê nome do
+    // fornecedor nem WhatsApp (isso o servidor já bloqueia sozinho, em
+    // ofertas_contatos — aqui é só a parte visual).
+    if (res.data.status === 'trial' && fim && fim > new Date()) {
+      authState.isTrial = true;
+      authState.trialDiasRestantes = Math.max(1, Math.ceil((fim - new Date()) / (24 * 60 * 60 * 1000)));
+      return false;
+    }
+
     var active = res.data.status === 'active';
     var notExpired = !fim || fim > new Date();
     if (active && notExpired) return true;
@@ -2898,7 +2940,10 @@
 
   function waButton(o, compact) {
     if (!authState.isSubscriber) {
-      return '<button class="btn-lock" onclick="openUpgradeModal()">🔒 <span>Ver contato</span></button>';
+      // No teste grátis o preço aparece, mas o contato continua trancado —
+      // é justamente ele o motivo pra assinar.
+      var rotulo = authState.isTrial ? 'Assine para ver' : 'Ver contato';
+      return '<button class="btn-lock" onclick="openUpgradeModal()">🔒 <span>' + rotulo + '</span></button>';
     }
     var url = buildWAUrl(o);
     var label = compact ? '' : '<span>WhatsApp</span>';
@@ -2929,7 +2974,7 @@
     return o.verificado ? '<span class="selo-verificado-mini" title="Cadastro aprovado pelo Conecta Lojista. O selo não representa garantia financeira das negociações realizadas entre os usuários.">✓ Verificado</span>' : '';
   }
   function supplierCity(o) {
-    if (!authState.isSubscriber) {
+    if (!vePreco()) {
       // mostra só o estado (sigla após vírgula ou últimas 2 letras)
       var c = (o.cidade||''); var m = c.match(/,\s*([A-Z]{2})$/);
       return m ? m[1] : '';
@@ -2938,7 +2983,7 @@
   }
 
   function priceDisplay(o) {
-    if (!authState.isSubscriber) return '<span class="supplier-masked">R$ •••••</span>';
+    if (!vePreco()) return '<span class="supplier-masked">R$ •••••</span>';
     return esc(o.valor||'—');
   }
 
