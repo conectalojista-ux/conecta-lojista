@@ -866,6 +866,14 @@
       padding:5px 12px; font-size:12px; cursor:pointer;
     }
     .btn-hdr-logout:hover { border-color:#c7c7cc; color:var(--black); }
+    .btn-hdr-gerenciar {
+      background:none; border:1.5px solid #e5e5ea;
+      color:var(--black); border-radius:20px; font-weight:600;
+      padding:5px 12px; font-size:12px; cursor:pointer;
+    }
+    .btn-hdr-gerenciar:hover { border-color:var(--green); }
+    .btn-hdr-gerenciar:disabled { opacity:.6; cursor:default; }
+    body.dark .btn-hdr-gerenciar { color:#fff; border-color:rgba(255,255,255,.2); }
 
     /* ── LOCK BUTTON ─────────────────────────────────────── */
     .btn-lock {
@@ -1560,6 +1568,7 @@
     if (authState.user) {
       el.innerHTML =
         '<span class="hdr-user-email">' + esc(authState.user.email) + '</span>' +
+        (authState.isSubscriber ? '<button class="btn-hdr-gerenciar" onclick="abrirPortalAssinatura(this)">Gerenciar assinatura</button>' : '') +
         '<button class="btn-hdr-logout" onclick="doLogout()">Sair</button>';
     } else {
       el.innerHTML =
@@ -1787,6 +1796,23 @@
   async function doLogout() {
     await supabase.auth.signOut();
   }
+
+  /* Portal do Cliente da Stripe — cancelar, trocar cartão, ver faturas.
+     A gente nunca vê dado de cartão, e o cliente resolve sozinho sem
+     precisar falar com a gente pra cancelar. */
+  window.abrirPortalAssinatura = async function(btn) {
+    var textoOriginal = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Abrindo…';
+    try {
+      var res = await supabase.functions.invoke('minha-assinatura-portal');
+      var d = res.data || {};
+      if (d.url) { window.location.href = d.url; return; }
+      alert(d.erro || 'Não consegui abrir o gerenciamento agora. Tenta de novo em instantes.');
+    } catch (e) {
+      alert('Não consegui abrir o gerenciamento agora. Tenta de novo em instantes.');
+    }
+    btn.disabled = false; btn.textContent = textoOriginal;
+  };
 
   /* ── UPGRADE MODAL ───────────────────────────────────── */
   function fillUpgradeSocial() {
