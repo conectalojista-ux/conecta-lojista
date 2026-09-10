@@ -579,10 +579,12 @@
     var CATEGORIA_GRUPOS = [
       { cat: 'iphone',      kws: ['iphone'] },
       { cat: 'ipad',        kws: ['ipad'] },
-      { cat: 'macbook',     kws: ['macbook', 'mac mini', 'imac'] },
+      { cat: 'macbook',     kws: ['macbook'] },
+      { cat: 'macs',        kws: ['mac mini', 'imac', 'mac studio', 'mac pro'] },
       { cat: 'watch',       kws: ['watch'] },
+      { cat: 'airpods',     kws: ['airpods', 'air pods'] },
       { cat: 'eletronicos', kws: ['eletronico'] },
-      { cat: 'acessorios',  kws: ['acessorio', 'airpods', 'air pods', 'pencil', 'magic mouse', 'magic key',
+      { cat: 'acessorios',  kws: ['acessorio', 'pencil', 'magic mouse', 'magic key',
                                    'capinha', 'capa ', 'capo ', 'fonte ', 'cabo ', 'carregador'] },
     ];
     var CONDICAO_USADO_KWS = ['seminovo', 'semi novo', 'usado', 'swap', 'as is'];
@@ -772,7 +774,7 @@
       // do que só o armazenamento sozinho. Checado antes da regra genérica
       // abaixo pra não perder o "16" (RAM) quando só o armazenamento tem
       // "GB" escrito (ex: "16/512 GB").
-      if (categoria === 'macbook') {
+      if (categoria === 'macbook' || categoria === 'macs') {
         var mb = modeloLinha.match(/(\d+)\s*\/\s*(\d+)\s?(GB|TB)?\b/i);
         if (mb) return mb[1] + 'GB/' + mb[2] + (mb[3] || 'GB').toUpperCase();
       }
@@ -1024,7 +1026,7 @@
     }
 
     /* ── TELA DE REVISAO ──────────────────────────────────── */
-    var CAT_LABELS = { iphone: 'iPhone', ipad: 'iPad', macbook: 'MacBook', watch: 'Apple Watch', acessorios: 'Acessórios', eletronicos: 'Eletrônicos' };
+    var CAT_LABELS = { iphone: 'iPhone', ipad: 'iPad', macbook: 'MacBook', macs: 'Mac', watch: 'Apple Watch', airpods: 'AirPods', acessorios: 'Acessórios', eletronicos: 'Eletrônicos' };
     var ofertasAtuais = [];
 
     // "!= null" sozinho deixa passar NaN (parseFloat('') ou parseFloat('abc')
