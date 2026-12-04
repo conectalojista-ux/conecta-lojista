@@ -2970,18 +2970,10 @@
       'onerror="__catIconFallback(this,\'' + esc(o.categoria||'') + '\',' + w + ',' + h + ')">';
   }
 
-  /* ── WhatsApp com mensagem pré-preenchida ─────────────── */
+  /* ── WhatsApp sem mensagem pré-preenchida ─────────────── */
   function buildWAUrl(o) {
     if (!o.telefone) return null;
-    var msg =
-      'Olá! Vi na *Conecta Lojista* e tenho interesse:\n\n' +
-      '★ *' + (o.modelo||'') + '*\n' +
-      '• Preço: *' + (o.valor||'') + '*\n' +
-      '• Condição: ' + (o.condicao||'') + '\n' +
-      (o.cor ? '• Cor: ' + o.cor + '\n' : '') +
-      (o.cidade ? '• ' + o.cidade + '\n' : '') +
-      '\nPoderia me passar mais detalhes?';
-    return 'https://wa.me/' + o.telefone + '?text=' + encodeURIComponent(msg);
+    return 'https://wa.me/' + o.telefone;
   }
 
   function waButton(o, compact) {
