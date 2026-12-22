@@ -2008,7 +2008,8 @@
     'dark bronze':'#7A5A3D',
     'black titanium':'#44423E','natural titanium':'#8E8C86',
     'blue titanium':'#495C66','white titanium':'#D9D7CE',
-    'desert titanium':'#C7B299',
+    'desert titanium':'#C7B299','cosmic orange':'#C8632E',
+    'deep blue':'#1C3F66',
   };
 
   function normCor(c) {
@@ -2022,7 +2023,7 @@
       var kn = normCor(k);
       if (n.startsWith(kn)||kn.startsWith(n)) return COLOR_MAP[k];
     }
-    return '#CBD5E1';
+    return '#6B7280';
   }
   function isLightHex(hex) {
     if (!hex||hex.length<7) return false;
