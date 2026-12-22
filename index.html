@@ -1188,11 +1188,6 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         <strong id="hs-total">—</strong> ofertas
       </div>
-      <div class="hstat-divider"></div>
-      <div class="hstat">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        <strong id="hs-cities">—</strong> cidades
-      </div>
     </div>
   </div>
 </header>
@@ -2413,14 +2408,12 @@
 
   function updateGlobalStats() {
     // fornecedores vem do RPC de stats (não-assinante não tem os nomes);
-    // total e cidades têm fallback local a partir dos dados públicos.
+    // total tem fallback local a partir dos dados públicos.
     var total = globalStats ? globalStats.total : allData.length;
     var sup   = globalStats ? globalStats.fornecedores
                             : new Set(allData.map(function(o){ return o.fornecedor; }).filter(Boolean)).size;
-    var cit   = new Set(allData.filter(function(o){ return o.cidade && /,\s*[A-Z]{2}$/.test(o.cidade); }).map(function(o){ return o.cidade; })).size;
     document.getElementById('hs-suppliers').textContent = (sup||0).toLocaleString('pt-BR');
     document.getElementById('hs-total').textContent     = (total||0).toLocaleString('pt-BR');
-    document.getElementById('hs-cities').textContent    = (cit||0).toLocaleString('pt-BR');
     document.getElementById('gb-total').textContent     = (total||0).toLocaleString('pt-BR');
     document.getElementById('gb-suppliers').textContent = (sup||0).toLocaleString('pt-BR');
     updateFreshness();
